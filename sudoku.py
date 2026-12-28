@@ -2,7 +2,9 @@
 https://github.com/pablosambuco/pysudoku
 """
 
+import logging
 import math
+from io import StringIO
 from itertools import combinations
 from rich import print as rich_print
 from rich.table import Table
@@ -38,7 +40,7 @@ class Logger:
 
         Args:
             verbose (bool): si False, no se imprime nada
-            salida: función que recibe los mensajes, por defecto rich.print
+            salida: función que recibe un texto por llamada, por defecto rich.print
         """
         self.verbose = verbose
         self.salida = salida
@@ -47,11 +49,24 @@ class Logger:
         """
         Imprime mensaje si verbose está activo.
 
-        Los argumentos y kwargs son compatibles con print()
+        La salida personalizada recibe el texto sin salto de línea final
+        salvo que se especifique end. Un error de salida silencia el registro
+        para no interrumpir la resolución.
         """
         if not self.verbose:
             return
-        self.salida(*args, **kwargs)
+        try:
+            if self.salida is rich_print or kwargs.get("file") is not None:
+                rich_print(*args, **kwargs)
+            else:
+                destino = StringIO()
+                kwargs["file"] = destino
+                kwargs.setdefault("end", "")
+                rich_print(*args, **kwargs)
+                self.salida(destino.getvalue())
+        except Exception as error:  # pylint: disable=broad-exception-caught
+            self.makesilent()
+            logging.getLogger(__name__).warning("Error de salida: %s", error)
 
     def makeverbose(self):
         """Fuerza que el log sea visible 

@@ -27,3 +27,24 @@ class TestLogger(unittest.TestCase):
         logger.makesilent()
         logger.print("oculto")
         self.assertEqual(mensajes, ["visible"])
+
+    def test_salida_recibe_un_mensaje(self):
+        """La salida recibe un solo texto, incluso al imprimir varios valores."""
+        mensajes = []
+        logger = Logger(salida=mensajes.append)
+        logger.print("Completo:", False)
+        logger.print("fila", 3, sep="=", end="!")
+        self.assertEqual(mensajes, ["Completo: False", "fila=3!"])
+
+    def test_fallo_de_salida(self):
+        """Un error al registrar no interrumpe la propagación del valor."""
+        def fallar(_mensaje):
+            raise OSError("sin espacio")
+
+        tablero = Tablero()
+        logger = Logger(salida=fallar)
+        with self.assertLogs("sudoku", level="WARNING"):
+            self.assertTrue(tablero.celdas[0].setvalor(1, logger=logger))
+        self.assertNotIn(1, tablero.celdas[1].posible)
+        self.assertNotIn(1, tablero.celdas[9].posible)
+        self.assertNotIn(1, tablero.celdas[10].posible)
