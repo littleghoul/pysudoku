@@ -2,10 +2,9 @@
 https://github.com/pablosambuco/pysudoku
 """
 
-# pylint: disable=redefined-builtin
 import math
 from itertools import combinations
-from rich import print
+from rich import print as rich_print
 from rich.table import Table
 
 COLUMNA = "Columna"
@@ -27,20 +26,22 @@ def mensaje(celda, k, texto):
     txt = "Nivel {:02n}. {} [red]{}[/red] = {}"
     num = Tablero.vuelta
     pos = celda.posicion()
-    print(txt.format(num, texto, pos, k))
+    rich_print(txt.format(num, texto, pos, k))
 
 
 class Logger:
     """Logger"""
 
-    def __init__(self, verbose=True):
+    def __init__(self, verbose=True, salida=rich_print):
         """
         Logger configurable para salida condicional.
 
         Args:
             verbose (bool): si False, no se imprime nada
+            salida: función que recibe los mensajes, por defecto rich.print
         """
         self.verbose = verbose
+        self.salida = salida
 
     def print(self, *args, **kwargs):
         """
@@ -50,7 +51,7 @@ class Logger:
         """
         if not self.verbose:
             return
-        print(*args, **kwargs)
+        self.salida(*args, **kwargs)
 
     def makeverbose(self):
         """Fuerza que el log sea visible 
@@ -135,7 +136,7 @@ class Celda:
                         f"Nivel {Tablero.vuelta:02n}. Único valor "
                         + f"{self.posible[0]} en {self.posicion()}, asignando"
                     )
-                return self.setvalor(self.posible[0], logger)
+                return self.setvalor(self.posible[0], logger=logger)
         return bool(self.posible)
 
     def agrupar(self, grupo):
@@ -342,7 +343,7 @@ class Grupo:
                     cantidad = self.incluye([valor])
                     if cantidad == 1:
                         # mensaje(celda1,valor,"Asumiendo por " + self.tipo)
-                        celda1.setvalor(valor, logger)
+                        celda1.setvalor(valor, logger=logger)
                         cambios += 1
 
         # verifico combinaciones de N valores que se repiten en N celdas
@@ -461,7 +462,7 @@ class Tablero:
                     f"[blue]➤ Profundidad {profundidad}: "
                     + f"probando {valor} en {celda.posicion()}[/blue]"
                 )
-            if copia.celdas[celda_index].setvalor(valor, logger):
+            if copia.celdas[celda_index].setvalor(valor, logger=logger):
                 Tablero.vuelta += 1
                 resultado = copia.resolver(profundidad + 1, logger)
                 Tablero.vuelta -= 1
@@ -495,7 +496,7 @@ class Tablero:
         for i in range(SIZE):
             for j in range(SIZE):
                 if tablero[i][j] != 0:
-                    if not self[j][i].setvalor(tablero[i][j], True, logger):
+                    if not self[j][i].setvalor(tablero[i][j], original=True, logger=logger):
                         return False
         return True
 
